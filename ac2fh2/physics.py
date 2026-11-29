@@ -387,3 +387,33 @@ def apply_identity(doc, ui, ph, log=print):
     de['EngineName'] = (f'{cc / 1000:.1f}L ' if cc else '') + (f'{letter}{cyl or ""}' if letter else '') + \
         {'turbo': ' Turbo', 'supercharged': ' SC'}.get(asp, '')
     log(f'  engine identity: {de["EngineName"].strip()} ({cc or "?"} cc)')
+
+
+NO_SOUND_BANK = {'PG_BUS_14', 'FOR_Transit_11', 'TOY_YarisS_08', 'NUL_Car_00', 'PG_BoxTruck_14'}
+
+
+def choose_sound(doc, db_path, brand, year, log=print):
+    """the car's engine sound = media\\audio\\fmodanthem\\durango\\PG_<Data_Engine.MediaName>.bank (confirmed with an
+    add-on mod that ships PG_BMW_P83_03.bank). Until we build a bank from the AC recordings, pick the stock engine that
+    should sound closest: cylinders, layout, aspiration, displacement, then same brand and era."""
+    de = _tables(doc, 'Data_Engine')[0]; dc = _tables(doc, 'Data_Car')[0]
+    db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+    rows = db.execute('''select distinct e.MediaName, e.CylinderID, e.ConfigID, e.AspirationID_Stock, c.Displacement, c.Year
+        from Data_Car c join List_UpgradeEngine u on u.Ordinal=c.Id and u.IsStock=1
+        join Data_Engine e on e.EngineID=u.EngineID where c.IsDrivable=1''').fetchall()
+    db.close()
+    turbo = (dc.get('AspirationTypeId') or 1) in (2, 3, 4)
+    prefix = (brand or '')[:3].upper() + '_'
+    def cost(r):
+        name, cyl, cfg, asp, disp, yr = r
+        c = 0 if cyl == de.get('CylinderID') else 4
+        c += 0 if cfg == de.get('ConfigID') else 3
+        c += 0 if ((asp or 1) in (2, 3, 4)) == turbo else 2
+        c += abs(np.log(max(disp or 1, 1) / max(dc.get('Displacement') or 2000, 1))) * 2
+        c += 0 if (name or '').upper().startswith(prefix) else 1
+        c += abs((yr or year) - year) / 30
+        return c
+    best = min((r for r in rows if r[0] and r[0] not in NO_SOUND_BANK), key=cost)
+    de['MediaName'] = best[0]
+    log(f'  engine sound: {best[0]} (stock car with the closest engine; AC recordings not converted yet)')
+    return best[0]

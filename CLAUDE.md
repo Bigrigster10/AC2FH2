@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.24 sent: small fixes; working on engine sound next)
+## Status (v0.25 sent: WRX STi sound; building an AC sound bank next)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -148,6 +148,20 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   scaled to the AC cc (v0.24). PI study: even the game's own Sim* columns predict PI only to MAE 0.018, ours 0.023;
   donor residual / neighbours don't help -> this car is a ~2 sigma outlier (traction-limited RWD), bias ~-0.04 at both
   460 and 586 hp. v0.24: --ingame PI 807 for the Subaru; converter warns when hp / driven tyre width > 2.0.
+- ENGINE SOUND (from the owner's audio folder listing + samples, kept in /home/user/gamefiles/audio, never committed):
+  media\audio\fmodanthem\durango\PG_<Data_Engine.MediaName>.bank = the car's engine sound (FMOD Studio bank FMT 46,
+  FSB5 codec 10 = XMA on stock cars; 351 PG banks). media\audio\cars\<media>.xml = per-car PhysicsModulation only
+  (CamshaftRPMScalar, TurboBoostRateOfChange). Confirmed by an add-on mod (WIL_F24_02, Data_Engine.MediaName
+  'BMW_P83_03' + its own PG_BMW_P83_03.bank: FMT 46, FSB5 PCM16 (codec 2), self-contained STDT string table with
+  event:/Master/PG_Cars/PG_<name>/PG_<name>_{Engine,Exhaust,Intake}, vca:/, bank:/, bus:/ANTHEM/... paths). Stock
+  banks have an EMPTY STDT (names live in MasterBank.strings.bank). EO redirects mod .bank files (media_overrides.c).
+  We had been playing the physics donor's sound (Corvette ZR1 V8). v0.25: physics.choose_sound picks the stock engine
+  with the closest cylinders/layout/aspiration/displacement/brand -> SUB_WRXSTi_08 for the Subaru.
+  AC bank: FMT 80 (newer FMOD), FSB5 PCM16, 110 samples 'N EngA_<rpm>' / 'EngB' / 'ExhL' / 'Exh0' / turbo / backfire,
+  not encrypted. 22B bank samples: Engine_<rpm>, Exhaust_<rpm>, Intake_<rpm> loops + bov/backfire/clutch etc.
+  PLAN: clone a stock PG bank, give every owned object a fresh GUID, add our own STDT (trie format: see the mod's,
+  and EO docs/FM5_AUDIO.md), replace SND (FSB5) with PCM16 built from AC loops (circular FFT resample to each slot's
+  rpm), keep events/curves.
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);

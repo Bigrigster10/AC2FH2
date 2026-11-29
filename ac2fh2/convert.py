@@ -968,6 +968,7 @@ def convert(s: Settings):
         doc['tables']['Combo_Colors'] = {'key': ['ID'], 'insert': colors.combo_rows(s.gamedb, s.car_id, paints)}
     physics.apply(doc, s.gamedb, s.car_id, ph, log)
     physics.apply_identity(doc, ui, ph, log)
+    physics.choose_sound(doc, s.gamedb, brand, year, log)
     bodykit = ('List_UpgradeCarBodyFrontBumper', 'List_UpgradeCarBodyRearBumper', 'List_UpgradeCarBodySideSkirt',
                'List_UpgradeCarBodyHood', 'List_UpgradeRearWing')
     for t in bodykit:
