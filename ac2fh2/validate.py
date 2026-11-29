@@ -27,6 +27,24 @@ def validate(mod_root, gamedb=None, log=print):
         p = path.lower()
         return names.get(p[len(prefix):].replace('\\', '/')) if p.startswith(prefix) else None
 
+    # engine sound bank (PG_<Data_Engine.MediaName>.bank) when we ship one
+    emedia = db['tables'].get('Data_Engine', {}).get('insert', [{}])[0].get('MediaName')
+    bp = os.path.join(mod_root, 'media', 'audio', 'fmodanthem', 'durango', f'PG_{emedia}.bank')
+    if emedia == media and not os.path.exists(bp):
+        problems.append(f'Data_Engine.MediaName is the car itself but {os.path.basename(bp)} is missing (no engine sound)')
+    elif os.path.exists(bp):
+        from . import fmodbank, fsb5
+        braw = open(bp, 'rb').read()
+        broot = fmodbank.load_bank(braw)
+        paths = [p for p, _ in fmodbank.decode_stdt(broot.find(b'STDT').data)]
+        want = [f'event:/Master/PG_Cars/PG_{emedia}/PG_{emedia}_{k}' for k in ('Engine', 'Exhaust', 'Intake')]
+        miss = [w for w in want if w not in paths]
+        sndh = struct.unpack_from('<II', broot.find(b'SNDH').data, 4)
+        mode, smp, _ = fsb5.read(braw[sndh[0]:sndh[0] + sndh[1]])
+        if miss or braw[sndh[0]:sndh[0] + 4] != b'FSB5' or mode != 2:
+            problems.append(f'engine sound bank broken: missing {miss}, codec {mode}')
+        else:
+            notes.append(f'engine sound bank: {len(smp)} PCM samples, events {", ".join(w.rsplit("_", 1)[1] for w in want)}')
     cb = [n for n in names if n.endswith('.carbin')]
     sc = CarScene.parse(z.read(names[cb[0]]))
     if sc.ordinal != car['Id']: problems.append(f'carbin ordinal {sc.ordinal} != car id {car["Id"]}')

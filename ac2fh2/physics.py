@@ -415,5 +415,5 @@ def choose_sound(doc, db_path, brand, year, log=print):
         return c
     best = min((r for r in rows if r[0] and r[0] not in NO_SOUND_BANK), key=cost)
     de['MediaName'] = best[0]
-    log(f'  engine sound: {best[0]} (stock car with the closest engine; AC recordings not converted yet)')
+    log(f'  engine sound: closest stock engine {best[0]} (template / fallback)')
     return best[0]

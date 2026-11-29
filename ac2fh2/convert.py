@@ -45,6 +45,8 @@ class Settings:
     max_texture: int = 2048
     price: int = None               # override the predicted price
     gauge_speed_scale: float = 1.0  # speedo needle sweep multiplier (AC mods whose STEP misses their own dial)
+    fh2_audio: str = None           # FH2 media\audio\fmodanthem\durango (stock PG_*.bank + MasterBank.strings.bank):
+                                    # lets us build the engine sound from the AC recordings
     measured_stats: dict = None     # in-game My Cars values {'PI': 779, 'Speed': 6.2, ...}: replace the prediction
     material_overrides: dict = field(default_factory=dict)   # AC material -> kind
     log: object = print
@@ -529,6 +531,31 @@ def _thumb_swatch(img, w, h):
 
 
 # ---------------------------------------------------------------- convert
+def _engine_bank(car, s, media, sound_donor, log):
+    """PG_<media>.bank from the AC sfx bank on a stock template bank, or None (then the stock sound is used)"""
+    import glob as _glob
+    acb = sorted(_glob.glob(os.path.join(car.folder, 'sfx', '*.bank')))
+    acb = [b for b in acb if not b.lower().endswith(('guids.txt',))]
+    if not s.fh2_audio or not acb:
+        log('  engine sound: no FH2 audio folder given / no AC sfx bank -> stock sound')
+        return None
+    ms = os.path.join(s.fh2_audio, 'MasterBank.strings.bank')
+    banks = {os.path.basename(b)[3:-5].lower(): b for b in _glob.glob(os.path.join(s.fh2_audio, 'PG_*.bank'))}
+    tmpl = banks.get(sound_donor.lower()) or next(iter(sorted(banks.values())), None)
+    if not tmpl or not os.path.exists(ms):
+        log('  ! engine sound: no stock PG_*.bank / MasterBank.strings.bank in the FH2 audio folder -> stock sound')
+        return None
+    tname = os.path.basename(tmpl)[3:-5]
+    try:
+        from . import sound
+        acbank = max(acb, key=os.path.getsize)
+        return sound.build_bank(open(tmpl, 'rb').read(), open(acbank, 'rb').read(), media, tname,
+                                open(ms, 'rb').read(), log)
+    except Exception as e:
+        log(f'  ! engine sound: could not build from the AC recordings ({e}) -> stock sound')
+        return None
+
+
 def convert(s: Settings):
     log = s.log
     log(f'Loading Assetto Corsa car: {s.ac_folder}')
@@ -968,7 +995,10 @@ def convert(s: Settings):
         doc['tables']['Combo_Colors'] = {'key': ['ID'], 'insert': colors.combo_rows(s.gamedb, s.car_id, paints)}
     physics.apply(doc, s.gamedb, s.car_id, ph, log)
     physics.apply_identity(doc, ui, ph, log)
-    physics.choose_sound(doc, s.gamedb, brand, year, log)
+    sound_donor = physics.choose_sound(doc, s.gamedb, brand, year, log)
+    engine_bank = _engine_bank(car, s, new, sound_donor, log)
+    if engine_bank:
+        doc['tables']['Data_Engine']['insert'][0]['MediaName'] = new   # the game loads PG_<engine media>.bank
     bodykit = ('List_UpgradeCarBodyFrontBumper', 'List_UpgradeCarBodyRearBumper', 'List_UpgradeCarBodySideSkirt',
                'List_UpgradeCarBodyHood', 'List_UpgradeRearWing')
     for t in bodykit:
@@ -997,6 +1027,9 @@ def convert(s: Settings):
                'description': f'Converted from Assetto Corsa ({car.car_id}).',
                'database': 'database.json', 'media': 'media', 'dependencies': []},
               open(os.path.join(root, 'mod.json'), 'w'), indent=2)
+    if engine_bank:
+        adir = os.path.join(root, 'media', 'audio', 'fmodanthem', 'durango'); os.makedirs(adir, exist_ok=True)
+        open(os.path.join(adir, f'PG_{new}.bank'), 'wb').write(engine_bank)
     tdir = os.path.join(root, 'media', 'stripped', 'RC0'); os.makedirs(tdir, exist_ok=True)
     from . import thumbnail
     paint_rgb = paints[0][3] if paints else (0.5, 0.5, 0.52)

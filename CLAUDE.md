@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.25 sent: WRX STi sound; building an AC sound bank next)
+## Status (v0.26 sent: engine sound built from the AC recordings)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -162,6 +162,19 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   PLAN: clone a stock PG bank, give every owned object a fresh GUID, add our own STDT (trie format: see the mod's,
   and EO docs/FM5_AUDIO.md), replace SND (FSB5) with PCM16 built from AC loops (circular FFT resample to each slot's
   rpm), keep events/curves.
+- v0.26: OWN ENGINE BANK (sound.py, fmodbank.py, fsb5.py). FSB5 sample header: bits5-6 channels (1/2/6/8), offset
+  = (h>>7)*32 (not >>6!), chunks 3 loop / 13 peak float / 4 markers / 6 XMA seek; header hash 24 bytes; name table
+  padded so data is 32-aligned. Stock FSB data is XMA (can't decode) -> every sample replaced. Bank: WAV chunk =
+  GUID + u16 8 + u32 0 + u32 FSB index (no lengths); SNDH = (u32 0x80003, u32 FILE offset of FSB (32-aligned), u32 size).
+  STDT format in fmodbank.py docstring (arrays: u16 2n+1 + u16 elem size; GUIDs sorted; children consecutive; small
+  pool length = u16, MasterBank uses another encoding -> decode via table sizes). Template = stock PG bank (sound
+  donor's if present, else 22B); 901 defined GUIDs (first 16 bytes of WAIB/TRNB/.../EVNT/BNKI chunks) re-issued; global
+  refs kept (car buses are defined in MasterBank -> our car uses the template car's buses; STDT names them for us too).
+  Samples: Engine/Exhaust/Intake_<rpm> <- AC EngA/ExhL/EngB nearest rpm, circular FFT resample to the slot rpm, 44.1k;
+  LFE low-passed; bov/air/whistle/backfire/burble/shifter/damage <- AC one-shots; peak = stock slot's chunk-13 peak.
+  Data_Engine.MediaName = car media; bank in <mod>/media/audio/fmodanthem/durango/PG_<media>.bank (like the WIL mod).
+  Settings.fh2_audio / --fh2-audio (needs stock PG_*.bank + MasterBank.strings.bank). validate checks the bank.
+  If silent in game: FH2_ExtraOptions.log has 'AUDIO BANK:' lines (EO media_overrides.c).
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);
