@@ -4,7 +4,8 @@ Owner's goals for the converter (kept up to date by Claude; tell Claude to chang
 Done items are listed at the bottom.
 
 ## Short term: make one car work properly (the Subaru)
-1. **Engine sounds**: v0.26 builds the car's own FH2 sound file from the AC recordings; waiting for the in-game check.
+1. **Engine sounds**: the car's own FH2 sound file from the AC recordings. v0.26 was silent; v0.27 fixes the likely
+   cause (missing volume-control name); waiting for the in-game check.
 2. **Body shading**: paint should look like FH2 paint, not flat or plasticky (smooth normals, baked AO).
 3. **Fuel needle** (and other small gauges) moving.
 

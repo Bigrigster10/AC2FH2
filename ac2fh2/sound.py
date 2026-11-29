@@ -181,7 +181,9 @@ def build_bank(template_bytes, ac_bank_bytes, name, template_name, master_string
         if path.startswith(('event:/', 'bank:/')):
             if g in remap:
                 entries.append((new_path, remap[g]))
-        elif path.startswith('bus:/'):
+        elif path.startswith(('bus:/', 'vca:/')):
+            # global objects (defined in MasterBank): our name -> the template car's object. The game looks the
+            # car's VCA up by path (vca:/PG_<media>); without it the car is silent (v0.26). Add-on mods do the same.
             entries.append((new_path, g))
     if not any(p.startswith('event:/') for p, _ in entries):
         raise ValueError('could not name the template events (MasterBank.strings.bank missing or wrong template)')

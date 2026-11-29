@@ -38,7 +38,8 @@ def validate(mod_root, gamedb=None, log=print):
         broot = fmodbank.load_bank(braw)
         paths = [p for p, _ in fmodbank.decode_stdt(broot.find(b'STDT').data)]
         want = [f'event:/Master/PG_Cars/PG_{emedia}/PG_{emedia}_{k}' for k in ('Engine', 'Exhaust', 'Intake')]
-        miss = [w for w in want if w not in paths]
+        # the game also looks up the car's VCA and player bus by path (no VCA = silent car, v0.26)
+        miss = [w for w in want + [f'vca:/PG_{emedia}', f'bus:/ANTHEM/01_PLAYER_CAR/PG_{emedia}'] if w not in paths]
         sndh = struct.unpack_from('<II', broot.find(b'SNDH').data, 4)
         mode, smp, _ = fsb5.read(braw[sndh[0]:sndh[0] + sndh[1]])
         if miss or braw[sndh[0]:sndh[0] + 4] != b'FSB5' or mode != 2:

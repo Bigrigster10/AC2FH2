@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.26 sent: engine sound built from the AC recordings)
+## Status (v0.27 sent: engine sound fix, VCA named)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -175,6 +175,11 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   Data_Engine.MediaName = car media; bank in <mod>/media/audio/fmodanthem/durango/PG_<media>.bank (like the WIL mod).
   Settings.fh2_audio / --fh2-audio (needs stock PG_*.bank + MasterBank.strings.bank). validate checks the bank.
   If silent in game: FH2_ExtraOptions.log has 'AUDIO BANK:' lines (EO media_overrides.c).
+- v0.26 tested: car COMPLETELY SILENT. Compared with the working Williams mod bank (PG_BMW_P83_03, same approach: it
+  reuses the LEX_LFA_10 buses under its own names): SND/SNDH/FSB layout equivalent; its STDT also names
+  vca:/PG_<name> -> the stock car's VCA GUID (from MasterBank.strings; not referenced inside the car bank). We had
+  dropped vca:/ paths -> the game's VCA lookup by path fails. v0.27: vca:/ named like the buses (STDT now has the
+  same 10 entries as the mod); validate requires the events, vca:/PG_<media> and the player bus.
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);
