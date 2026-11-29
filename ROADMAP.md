@@ -35,6 +35,11 @@ Done items are listed at the bottom.
 5. **Share-ready mods** other people can install.
 6. **More AC cars**, including ones built for CSP (Custom Shaders Patch) where possible. Never encrypted cars.
 
+## At release (owner's to-do)
+- Follow up with the people who asked about the converter while it was being made (e.g. the Reddit thread
+  about which physics it uses): post the release link there.
+- Add the donation link (Ko-fi / PayPal) to the app's About page and the GitHub README.
+
 ## Done
 - Car loads, drives, buyable, right driver side, paints and special paints, upgrades menu works (v0.1–v0.6).
 - Wheels: stock-style morphing rims, correct size/stance, visible at speed, brakes behind spokes (v0.17).
