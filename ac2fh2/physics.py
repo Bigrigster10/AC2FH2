@@ -322,6 +322,14 @@ def predict_stats(doc, db_path, log=print, measured=None):
             v = float(m.fit(Xs, y).predict(xs)[0])
             out[col] = int(round(np.exp(v), -3)) if col == 'BaseCost' else v
         log(f'  stats: using the in-game values {measured}')
+    # traction-limited cars (lots of power through two narrow driven tyres) are where the guess runs high
+    # (v0.23 Subaru: 586 hp RWD on 235s, predicted 845, in game 807): flag them so the PI gets checked in game
+    hp = float(dc['SimPeakPower']) / 10 * 1.341
+    drive = dc.get('DriveTypeID')
+    width = {1: dc.get('FrontTireWidthMM'), 2: dc.get('RearTireWidthMM')}.get(drive)
+    if not measured and width and hp / float(width) > 2.0:
+        log(f'  ! stats: {hp:.0f} hp through two {width} mm tyres is traction-limited: the PI guess may be ~40 high; '
+            f'check My Cars once owned and re-convert with the in-game PI')
     for k in ('SpeedRating', 'HandlingRating', 'AccelerationRating', 'LaunchRating', 'BrakingRating'):
         out[k] = float(np.clip(out[k], 1, 10))
     out['PerformanceIndex'] = float(np.clip(out['PerformanceIndex'], 0, 1))
@@ -364,6 +372,12 @@ def apply_identity(doc, ui, ph, log=print):
     dc = _tables(doc, 'Data_Car')[0]; de = _tables(doc, 'Data_Engine')[0]
     if cc:
         dc['Displacement'] = cc
+        rows = _tables(doc, 'List_UpgradeEngineDisplacement')     # what the upgrade screen shows (stock row 'Disp')
+        stock = next((r for r in rows if r.get('IsStock')), None)
+        if stock and stock.get('Disp'):
+            k = cc / float(stock['Disp'])
+            for r in rows:
+                r['Disp'] = int(round(float(r['Disp']) * k))
     if cyl in CYLINDER_IDS:
         dc['CylinderID'] = de['CylinderID'] = CYLINDER_IDS[cyl]
     if layout:

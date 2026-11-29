@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.23 sent for testing)
+## Status (v0.24 sent: small fixes; working on engine sound next)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -143,6 +143,11 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   Stats model check (8-fold CV over stock cars): PI MAE 0.023 (~23 display PI), no bias, extra features don't help;
   for this car at 460 hp it said 808 vs real 778. measured_stats override dropped from the build (engine changed).
   Open: stock aspiration part is still the donor's DSC (turbo AC car) -> prefer a turbo physics donor later.
+- v0.23 tested: 586 hp / 588 lb-ft CORRECT, car "feels great", mirrors work (low-res = normal FH2). PI in game S1 807,
+  Autoshow 850 (predicted). Displacement still 6,162: the upgrade screen reads List_UpgradeEngineDisplacement.Disp ->
+  scaled to the AC cc (v0.24). PI study: even the game's own Sim* columns predict PI only to MAE 0.018, ours 0.023;
+  donor residual / neighbours don't help -> this car is a ~2 sigma outlier (traction-limited RWD), bias ~-0.04 at both
+  460 and 586 hp. v0.24: --ingame PI 807 for the Subaru; converter warns when hp / driven tyre width > 2.0.
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);

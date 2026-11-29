@@ -4,11 +4,9 @@ Owner's goals for the converter (kept up to date by Claude; tell Claude to chang
 Done items are listed at the bottom.
 
 ## Short term: make one car work properly (the Subaru)
-1. **Side mirrors**: AC's placeholder (red lines) -> FH2 real-time mirrors. Fixed, ships in the next build.
-2. **Accurate first stats estimate**: main cause found: the engine only made 78.5% of its power in game (fixed in v0.23).
-   The guess itself is about +-23 PI on stock cars; check Autoshow vs My Cars PI on v0.23.
-3. **Body shading**: paint should look like FH2 paint, not flat or plasticky (smooth normals, baked AO).
-4. **Fuel needle** (and other small gauges) moving.
+1. **Engine sounds** (owner's next pick): AC sounds in FH2 if possible (FMOD banks).
+2. **Body shading**: paint should look like FH2 paint, not flat or plasticky (smooth normals, baked AO).
+3. **Fuel needle** (and other small gauges) moving.
 
 ## Mid term: make cars feel like real FH2 cars, then build the app
 1. **Correct parts**: proper upgrade options (rims, tyres, engine parts); paint and vinyls apply properly.
@@ -39,4 +37,6 @@ Done items are listed at the bottom.
 - Wiper / cowl area no longer see-through (v0.18).
 - Working lights: headlight beams, tail, brake, both reverse lamps (v0.21).
 - New Autoshow pictures (proper renderer, no longer mirrored) and moving speedo/tacho needles + dial glow (v0.22).
+- Side mirrors work (FH2 real-time mirrors) and the engine makes its full AC power (586 hp) with the right
+  engine name/displacement (v0.23-v0.24). Stats guess: ~+-23 PI typical; traction-limited cars get a warning.
 - Thumbnail colours, Autoshow stats can be set from the in-game values (v0.15–v0.16).
