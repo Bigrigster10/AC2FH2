@@ -23,6 +23,9 @@ Done items are listed at the bottom.
    - One click to convert; the mod goes straight into the Extra Options mods folder.
    - **Bulk mode with "skip all menus"**: every choice has an automatic default, auto car ids, one mod per car,
      a warnings summary at the end.
+   - **About page + donation link** (Ko-fi / PayPal; link also in the GitHub README). The tool stays free:
+     no paid features, never sell converted cars (other modders' work, car brand trademarks, game terms).
+     About page credits AC car authors and says to respect each car's licence.
 
 ## Long term: polish and extras
 1. **Lower-detail models (LODs)** so many converted cars on screen run smoothly.

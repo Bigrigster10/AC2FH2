@@ -189,6 +189,8 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   per-car choice (donor, speedo scale, stats override, skin, ids, names) needs an automatic default; interactive
   previews (dash/needle preview, wheel preview, warnings) are optional extras, never required. Bulk: auto car ids
   (next free 3000-8999), one mod folder per car, summary report of warnings at the end.
+- OWNER REQUIREMENT (desktop UI): an About page + donation link (Ko-fi/PayPal, owner to supply the link). Tool stays
+  free; no paid features; never sell converted cars.
 
 ## Local data (not in repo; re-upload if the session is new)
 - /home/user/gamefiles/cars/*.zip — FH2 stock car zips: BMW_M4_14, FIA_AbarthPuntoSS_13, HON_CivicTypeR_97 (RHD),
