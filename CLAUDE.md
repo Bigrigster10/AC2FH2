@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.28 + v0.28b sent: smaller engine bank)
+## Status (v0.29 sent: engine bank fixed (two load blockers), awaiting the in-game test)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -189,6 +189,30 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   'flutter_4' (a 17 s loop) -> one-shots now only from AC samples <= 4 s. v0.28: + RATE 32 kHz -> 9.8 MB.
   v0.28b = same at 8 kHz (2.6 MB) as a diagnostic: plays but v0.28 silent => size/memory limit; both silent =>
   content (next suspects: FSB details, re-GUIDed objects, STDT child order).
+- v0.29 = ENGINE BANK FIXED (owner skipped testing v0.28/b: both broken the same way, not a size problem). ROOT CAUSES
+  of the silent v0.26-v0.28 banks (FMOD could not load them): (1) DEF_CHUNKS held CTRO/PLST, whose first bytes are ARRAY
+  HEADERS (u16 2n+1, u16 elem size; PLST after 2 x u32), not GUIDs -> 73 chunks overwritten with random bytes.
+  (2) FMOD Studio writes every PROJ object list (LCNT count, then one defining chunk / LIST per object) SORTED BY GUID in
+  byte (memcmp) order: all lists of the 22B, the AC bank and the working Williams bank (its author re-randomised every
+  GUID AND kept the lists sorted); our random re-issue broke that. Now the fresh GUIDs are handed out in the template
+  GUIDs' order (every comparison as in the template). STDT GUIDs are sorted field-wise instead (uuid order; MasterBank).
+  sound.check_bank (run by build_bank, validate, --fh2-audio) checks chunk tree, FMT 46, object lists sorted + LCNT,
+  CTRO/PLST arrays fill their chunk and point at local objects, bus refs = global buses, no global object redefined,
+  STDT sorted + names our events/bank/vca/player bus, SNDH -> FSB5, one WAV per sample, loop points; build_bank also
+  proves byte equality with the template outside GUIDs/STDT/SND/SNDH. Passes 22B + Williams, fails every old build.
+  Also verified: WAV (26 B) / WAIB (36 B) hold no sample length/rate; PRMB ends with an array holding its own GUID;
+  BNKI = GUID only; FSB5 chunk 4 = a 'Marker 01' cue at 0 on some blow-offs (from source WAVs), not needed.
+  MAPPING read from both banks' own mixing (fmodgraph.py: sample -> instrument -> track -> event, track volume
+  automation, auto-pitch refs): Engine <- AC EngB (always) + EngA (load; simultaneous mics, same rpm points), Intake <-
+  brightest engine series, Exhaust + LFE <- ExhL-B (always), upgrade Exhaust (gated by ExhaustUpgradeLevel: silent on a
+  stock car) <- Exh0 (load, stereo); ExhL-A unused (muted by its author: constant -42 dB). assign_loops gives
+  neighbouring slots different AC loops. Loops DC-free (AC ExhL carries up to 14% of peak) and seamless; one-shots <=
+  stock length, faded; peaks = stock chunk-13 peaks; PCM16 32 kHz, 7.8 MB (Williams 8.3 MB works). PITCH: every loop of
+  this AC mod plays 8.8% (= 48/44.1) below its rpm label IN AC TOO (recorded 48k, tagged 44.1k) -> kept as AC plays it.
+  Template order: sound donor's bank, 22B, others (first 4; a template failing the checks is skipped). Per-car
+  media\audio\cars\<media>.xml (PhysicsModulation) is optional (145 of 351 stock engines have none) -> not shipped.
+  EngineRPM parameter range 0..20000 (no clamp). An FMOD 1.06 Linux runtime test (scratchpad fmod106/fmodtest.py) was
+  not run: the session lacked permission to run the downloaded library; the owner can allow it.
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);

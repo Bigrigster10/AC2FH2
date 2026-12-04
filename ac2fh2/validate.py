@@ -1,7 +1,6 @@
 """Re-open a finished mod folder and check it the way the game will read it."""
 import json
 import os
-import struct
 import zipfile
 
 from .bundle import Bundle
@@ -10,7 +9,7 @@ from .material import MaterialInstance, T_TEX, name_hash
 from .modelbin import Model
 
 
-def validate(mod_root, gamedb=None, log=print):
+def validate(mod_root, gamedb=None, log=print, fh2_audio=None):
     problems, notes = [], []
     mj = json.load(open(os.path.join(mod_root, 'mod.json')))
     db = json.load(open(os.path.join(mod_root, 'database.json')))
@@ -33,19 +32,17 @@ def validate(mod_root, gamedb=None, log=print):
     if emedia == media and not os.path.exists(bp):
         problems.append(f'Data_Engine.MediaName is the car itself but {os.path.basename(bp)} is missing (no engine sound)')
     elif os.path.exists(bp):
-        from . import fmodbank, fsb5
+        from . import fsb5, sound
         braw = open(bp, 'rb').read()
-        broot = fmodbank.load_bank(braw)
-        paths = [p for p, _ in fmodbank.decode_stdt(broot.find(b'STDT').data)]
-        want = [f'event:/Master/PG_Cars/PG_{emedia}/PG_{emedia}_{k}' for k in ('Engine', 'Exhaust', 'Intake')]
-        # the game also looks up the car's VCA and player bus by path (no VCA = silent car, v0.26)
-        miss = [w for w in want + [f'vca:/PG_{emedia}', f'bus:/ANTHEM/01_PLAYER_CAR/PG_{emedia}'] if w not in paths]
-        sndh = struct.unpack_from('<II', broot.find(b'SNDH').data, 4)
-        mode, smp, _ = fsb5.read(braw[sndh[0]:sndh[0] + sndh[1]])
-        if miss or braw[sndh[0]:sndh[0] + 4] != b'FSB5' or mode != 2:
-            problems.append(f'engine sound bank broken: missing {miss}, codec {mode}')
+        ms = os.path.join(fh2_audio, 'MasterBank.strings.bank') if fh2_audio else None
+        # structure (object references, string table: events, bank, VCA, player bus; sample data), and with the game's
+        # MasterBank.strings that every bus the bank routes to is a real global bus
+        bad = sound.check_bank(braw, emedia, open(ms, 'rb').read() if ms and os.path.exists(ms) else None)
+        if bad:
+            problems += [f'engine sound bank: {p}' for p in bad]
         else:
-            notes.append(f'engine sound bank: {len(smp)} PCM samples, events {", ".join(w.rsplit("_", 1)[1] for w in want)}')
+            mode, smp, _ = fsb5.read(sound.bank_fsb(braw))
+            notes.append(f'engine sound bank: {len(smp)} PCM samples, {len(braw) / 1e6:.1f} MB, all checks passed')
     cb = [n for n in names if n.endswith('.carbin')]
     sc = CarScene.parse(z.read(names[cb[0]]))
     if sc.ordinal != car['Id']: problems.append(f'carbin ordinal {sc.ordinal} != car id {car["Id"]}')

@@ -4,8 +4,9 @@ Owner's goals for the converter (kept up to date by Claude; tell Claude to chang
 Done items are listed at the bottom.
 
 ## Short term: make one car work properly (the Subaru)
-1. **Engine sounds**: the car's own FH2 sound file from the AC recordings. v0.26 was silent; v0.27 fixes the likely
-   cause (missing volume-control name); waiting for the in-game check.
+1. **Engine sounds**: the car's own FH2 sound file from the AC recordings. v0.26-v0.28 were silent because our
+   builder damaged the file (two bugs, found and fixed; the converter now checks every bank before writing it).
+   v0.29 is the first correct one; waiting for the in-game check.
 2. **Body shading**: paint should look like FH2 paint, not flat or plasticky (smooth normals, baked AO).
 3. **Fuel needle** (and other small gauges) moving.
 
@@ -31,9 +32,8 @@ Done items are listed at the bottom.
 1. **Lower-detail models (LODs)** so many converted cars on screen run smoothly.
 2. **Damage and dirt** on converted cars.
 3. **Update and remove** converted cars safely without breaking saves (ids stay stable; warn to sell first).
-4. **Custom AC engine sounds** (stretch goal: depends on cracking FH2's FMOD audio setup).
-5. **Share-ready mods** other people can install.
-6. **More AC cars**, including ones built for CSP (Custom Shaders Patch) where possible. Never encrypted cars.
+4. **Share-ready mods** other people can install.
+5. **More AC cars**, including ones built for CSP (Custom Shaders Patch) where possible. Never encrypted cars.
 
 ## At release (owner's to-do)
 - Follow up with the people who asked about the converter while it was being made (e.g. the Reddit thread

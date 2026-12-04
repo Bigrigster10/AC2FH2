@@ -541,19 +541,27 @@ def _engine_bank(car, s, media, sound_donor, log):
         return None
     ms = os.path.join(s.fh2_audio, 'MasterBank.strings.bank')
     banks = {os.path.basename(b)[3:-5].lower(): b for b in _glob.glob(os.path.join(s.fh2_audio, 'PG_*.bank'))}
-    tmpl = banks.get(sound_donor.lower()) or next(iter(sorted(banks.values())), None)
-    if not tmpl or not os.path.exists(ms):
+    if not banks or not os.path.exists(ms):
         log('  ! engine sound: no stock PG_*.bank / MasterBank.strings.bank in the FH2 audio folder -> stock sound')
         return None
-    tname = os.path.basename(tmpl)[3:-5]
-    try:
-        from . import sound
-        acbank = max(acb, key=os.path.getsize)
-        return sound.build_bank(open(tmpl, 'rb').read(), open(acbank, 'rb').read(), media, tname,
-                                open(ms, 'rb').read(), log)
-    except Exception as e:
-        log(f'  ! engine sound: could not build from the AC recordings ({e}) -> stock sound')
-        return None
+    # template: the sound donor's own bank, else the 22B's (the template every check was verified on), else any;
+    # the next one is tried when a template does not pass the checks (e.g. a car without a VCA)
+    order = [banks.get(sound_donor.lower()), banks.get('sub_impreza22b_98')] + sorted(banks.values())
+    order = list(dict.fromkeys(b for b in order if b))[:4]
+    from . import sound
+    acbank = max(acb, key=os.path.getsize)
+    gt = [f for f in _glob.glob(os.path.join(car.folder, 'sfx', '*')) if os.path.basename(f).lower() == 'guids.txt']
+    guids = open(gt[0], encoding='utf-8', errors='replace').read() if gt else None
+    master = open(ms, 'rb').read()
+    for tmpl in order:
+        tname = os.path.basename(tmpl)[3:-5]
+        try:
+            return sound.build_bank(open(tmpl, 'rb').read(), open(acbank, 'rb').read(), media, tname, master,
+                                    guids, log)
+        except Exception as e:
+            log(f'  ! engine sound on template {tname}: {e}')
+    log('  ! engine sound: could not be built from the AC recordings -> stock sound')
+    return None
 
 
 def convert(s: Settings):

@@ -34,7 +34,7 @@ def main():
     root = convert(Settings(a.ac_folder, zips, a.db, a.out, a.id, a.name, a.short, a.year, a.skin,
                             a.model_donor, a.physics_donor, a.max_texture, measured_stats=measured,
                             gauge_speed_scale=a.speedo_scale, fh2_audio=a.fh2_audio))
-    problems, _ = validate(root, a.db)
+    problems, _ = validate(root, a.db, fh2_audio=a.fh2_audio)
     raise SystemExit(1 if problems else 0)
 
 
