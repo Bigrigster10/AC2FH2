@@ -216,8 +216,12 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   v0.29 bank LOADED, bank:/ + 3 events by path, all parameters; 22B + Williams LOADED; v0.27/v0.28 banks
   FMOD_ERR_FILE_BAD (= the in-game silence, root cause 1 confirmed). Unsorted lists (old ours29) still loaded in 1.06,
   so sorting is a safety measure. Playback renders silence for stock AND ours: events route to global buses in
-  MasterBank.bank, which we don't have here (only MasterBank.strings.bank) -> ask the owner for media\audio\
-  fmodanthem\durango\MasterBank.bank to hear our engine offline (stock XMA samples would not decode here anyway).
+  MasterBank.bank. Owner sent MasterBank.bank (51.8 MB, /home/user/gamefiles/audio, never commit): with it OUR
+  ENGINE PLAYS (stock 22B stays silent: XMA does not decode on PC FMOD). Held rpm at each slot's auto-pitch ref ->
+  output pitch / sample pitch = 1.001 (game pitching = builder's assumption). Levels (render RMS): Exhaust event ~-22 dB
+  everywhere (carries idle), Engine -68 idle .. -28 dB 6000 on, Intake silent at idle, -35 dB 6000 on. Exhaust
+  dominates our mix; stock balance unknown (can't decode XMA) -> adjust only on the owner's in-game feedback.
+  fmod106/sweep_all.py renders all 3 events over a rev script -> out/v0.29_engine_preview.wav (sent to owner).
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);
