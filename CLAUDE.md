@@ -211,8 +211,13 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   this AC mod plays 8.8% (= 48/44.1) below its rpm label IN AC TOO (recorded 48k, tagged 44.1k) -> kept as AC plays it.
   Template order: sound donor's bank, 22B, others (first 4; a template failing the checks is skipped). Per-car
   media\audio\cars\<media>.xml (PhysicsModulation) is optional (145 of 351 stock engines have none) -> not shipped.
-  EngineRPM parameter range 0..20000 (no clamp). An FMOD 1.06 Linux runtime test (scratchpad fmod106/fmodtest.py) was
-  not run: the session lacked permission to run the downloaded library; the owner can allow it.
+  EngineRPM parameter range 0..20000 (no clamp).
+- FMOD 1.06.08 Linux runtime test (owner allowed it; scratchpad fmod106/fmodtest.py + play.py, ctypes, NOT in repo):
+  v0.29 bank LOADED, bank:/ + 3 events by path, all parameters; 22B + Williams LOADED; v0.27/v0.28 banks
+  FMOD_ERR_FILE_BAD (= the in-game silence, root cause 1 confirmed). Unsorted lists (old ours29) still loaded in 1.06,
+  so sorting is a safety measure. Playback renders silence for stock AND ours: events route to global buses in
+  MasterBank.bank, which we don't have here (only MasterBank.strings.bank) -> ask the owner for media\audio\
+  fmodanthem\durango\MasterBank.bank to hear our engine offline (stock XMA samples would not decode here anyway).
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);
