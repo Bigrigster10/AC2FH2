@@ -235,6 +235,8 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   other rpm points/lengths fitted by _fit_loop (repeat + sin/cos crossfaded wrap). RATE 44.1 kHz (11.1 MB). Preview:
   idle >1 kHz share -31 dB (v0.29 -40, stock 22B -45: stock idles dull by design), top -10 (stock -18).
   out/v0.30_engine_preview.wav + out/stock_22B_same_test_for_comparison.wav (same script, both +7 dB) sent.
+- Slow garage opening (owner, after v0.30): our car zip is ~stock size (70 vs 68 MB raw); owner attributes it to having
+  mods installed in general -> NOT our problem, dropped (don't re-investigate unless it comes back with our car only).
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);
