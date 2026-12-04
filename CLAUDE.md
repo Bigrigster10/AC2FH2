@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.27 sent: engine sound fix, VCA named)
+## Status (v0.28 + v0.28b sent: smaller engine bank)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -180,6 +180,15 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   vca:/PG_<name> -> the stock car's VCA GUID (from MasterBank.strings; not referenced inside the car bank). We had
   dropped vca:/ paths -> the game's VCA lookup by path fails. v0.27: vca:/ named like the buses (STDT now has the
   same 10 entries as the mod); validate requires the events, vca:/PG_<media> and the player bus.
+- v0.27 tested: STILL SILENT. EO log: our bank redirected + FMOD loadBankFile result 0 (flags 1 = nonblocking), but
+  the game's loading-state getter (image+0x10070f0) reported 1 and never changed, while every other mod bank went
+  2 -> 3 (FMOD Studio 1.0x: 1 = UNLOADED, 3 = LOADED; no ERROR state yet) => FMOD rejected it. EO logs only the first
+  32 'disk open' lines, so no detail. Chunk tree identical to the 22B template except STDT/SND; STDT format matches the
+  Williams bank (our encoder reproduces its tables; child order differs, lookups scan children by first char).
+  Main difference: SIZE, 22.2 MB (233 s of audio) vs Williams 8.3 MB (76 s, 48 kHz). Bug: blow-off slots used AC
+  'flutter_4' (a 17 s loop) -> one-shots now only from AC samples <= 4 s. v0.28: + RATE 32 kHz -> 9.8 MB.
+  v0.28b = same at 8 kHz (2.6 MB) as a diagnostic: plays but v0.28 silent => size/memory limit; both silent =>
+  content (next suspects: FSB details, re-GUIDed objects, STDT child order).
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);

@@ -24,7 +24,7 @@ from . import fmodbank, fsb5
 
 DEF_CHUNKS = {b'WAIB', b'TRNB', b'PMLB', b'PRMB', b'MUIB', b'GBSB', b'BEFB', b'SEFB', b'IBSB', b'MBSB', b'TLNB',
               b'EVIB', b'PEFB', b'CTRL', b'CURV', b'WAV ', b'MAP ', b'PLST', b'MODU', b'EVNT', b'CTRO', b'BNKI'}
-RATE = 44100
+RATE = 32000            # 44.1k gave a 22 MB bank that FH2 never finished loading; the working add-on bank is 8 MB
 
 
 # ------------------------------------------------------------------------------------------- AC recordings
@@ -77,9 +77,16 @@ def _oneshot(a, rate):
     return a
 
 
+ONESHOT_MAX_S = 4.0      # AC banks also hold long loops (flutter_4 17 s, wind, transmission): never one-shots
+
+
 def _pick(ac, patterns, k):
-    names = [n for n in sorted(ac) if any(re.search(p, n, re.I) for p in patterns)]
-    return names[k % len(names)] if names else None
+    """k-th AC sample matching the first pattern that has any short (one-shot sized) match"""
+    for p in patterns:
+        names = [n for n in sorted(ac) if re.search(p, n, re.I) and len(ac[n][0]) / ac[n][1] <= ONESHOT_MAX_S]
+        if names:
+            return names[k % len(names)]
+    return None
 
 
 def build_samples(template_samples, ac, log=print):
