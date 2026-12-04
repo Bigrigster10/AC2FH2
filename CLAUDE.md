@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.29 sent: engine bank fixed (two load blockers), awaiting the in-game test)
+## Status (v0.30 sent: engine sound remixed (fuller low rpm, 44.1 kHz), awaiting the in-game test)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -222,6 +222,19 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   everywhere (carries idle), Engine -68 idle .. -28 dB 6000 on, Intake silent at idle, -35 dB 6000 on. Exhaust
   dominates our mix; stock balance unknown (can't decode XMA) -> adjust only on the owner's in-game feedback.
   fmod106/sweep_all.py renders all 3 events over a rev script -> out/v0.29_engine_preview.wav (sent to owner).
+- v0.29 preview feedback (owner): "low quality, bad at low rpm". ROOT CAUSE: FH2's stock design plays almost only the
+  Exhaust event at low rpm (Engine event ~40 dB below at idle, rises with rpm/throttle) and we had filled the Exhaust
+  slots with AC ExhL alone = a low mic with nothing above ~800 Hz (crest 3 dB), while AC itself always plays EngB
+  (bright engine-bay mic) + ExhL together. REFERENCE: stock XMA decodes with ffmpeg's xma2 decoder (RIFF fmt 0x166 +
+  34-byte XMA2 ext, 2048-byte packets; scratchpad xma/xmadec.py; peaks match the chunk-13 tags) -> xma/stockpcm.py
+  rebuilds the 22B bank as PCM (gamefiles/audio/stock22b_pcm.bank, never commit) = a playable stock reference. Our
+  event levels were already within ~2-5 dB of stock at every rpm/throttle (so levels/peaks were right; content wrong).
+  v0.30: FH2 Exhaust <- ALL always-on AC series mixed (EngB + ExhL), FH2 Engine <- all on-load series (EngA + Exh0),
+  each at the AC track's own level (Series.level_db: throttle 0.25 / 1.0, rpm curves at the slot rpm, AC 'Event Cone
+  Angle' averaged in power over 0-180 deg since FH2 has its own Angle automation, Distance at its lowest); series with
+  other rpm points/lengths fitted by _fit_loop (repeat + sin/cos crossfaded wrap). RATE 44.1 kHz (11.1 MB). Preview:
+  idle >1 kHz share -31 dB (v0.29 -40, stock 22B -45: stock idles dull by design), top -10 (stock -18).
+  out/v0.30_engine_preview.wav + out/stock_22B_same_test_for_comparison.wav (same script, both +7 dB) sent.
 - Next: second AC car (generalise; light presets per donor); better
   thumbnails; why the stat prediction runs ~70 PI high;
   lights glow (lbk_* materials + LightFunctionCarLightParam, AC lights.ini, donor Lights.bin positions);

@@ -15,11 +15,17 @@ Which AC recording goes where is read from both banks' own mixing (fmodgraph), n
   AC series: the loops on the rpm sheet of the exterior engine event, one series per track, gated by the AC sound
     designer's volume automation: 'always' on, on 'load' (throttle) only, or 'muted' (a constant -42 dB: switched off
     by its author, never used); rpm = each instrument's auto-pitch reference
-  Engine (FH2's dominant layer, every throttle) <- the always-on engine series + the engine series recorded with it
-    (same rpm points and lengths = simultaneous mics, so they mix sample by sample without a seam)
-  Intake (on load, from ~2500 rpm) <- the brightest engine series
-  Exhaust (always on) <- the always-on (mono) exhaust series;  LFE <- the same, low-passed
+  Exhaust (FH2's always-on layer: at idle the game's Engine layer sits ~40 dB below it by the stock design, so this
+    is the idle/cruise sound) <- every always-on AC series mixed (engine AND exhaust mics) at the AC tracks' own levels
+    (Series.level_db at the slot rpm, light throttle; AC's direction cone averaged since FH2 adds its own Angle)
+  Engine (rises with rpm and throttle) <- the on-load AC series mixed at full throttle; on throttle at high rpm the two
+    FH2 layers are equally loud, so together they play AC's whole full-throttle mix
+  Intake (on load, from ~2500 rpm) <- the brightest engine series;  LFE <- the always-on exhaust series, low-passed
   upgrade Exhaust (stereo) <- the on-load (stereo) exhaust series
+  Series recorded at other rpm points / lengths are mixed after pitching each to the slot rpm, fitted to the longest
+  part's length (_fit_loop: repeated and the new wrap crossfaded).
+Levels checked against a stock car: the 22B bank with its XMA samples decoded (ffmpeg xma2) and played in FMOD 1.06 with
+MasterBank: our Engine/Exhaust/Intake events are within ~2-5 dB of the stock ones at every rpm/throttle tested.
 Each slot gets an AC loop near its rpm (assign_loops: neighbouring slots get different loops where possible, as the
 game crossfades them), pitch-shifted to the slot's recording rpm (the rpm in its name: the template's
 auto-pitch reference can differ on purpose, the 22B LFE loop plays an octave down) by circular FFT resampling, which
@@ -45,7 +51,7 @@ from .fmodgraph import fmod_array
 DEF_CHUNKS = {b'WAIB', b'TRNB', b'PMLB', b'PRMB', b'MUIB', b'GBSB', b'BEFB', b'SEFB', b'IBSB', b'MBSB', b'TLNB',
               b'EVIB', b'PEFB', b'CTRL', b'CURV', b'WAV ', b'MAP ', b'MODU', b'EVNT', b'BNKI'}
 NOT_METADATA = (b'SND ', b'STDT', b'SNDH', b'FMT ')
-RATE = 32000            # PCM16 at 32 kHz: ~8 MB banks (the working add-on bank is 8.3 MB at 48 kHz; stock XMA ~2 MB)
+RATE = 44100            # PCM16 at the AC recordings' own rate (~11 MB; the working add-on bank is 8.3 MB at 48 kHz)
 ONESHOT_MAX_S = 4.0     # AC banks also hold long loops (flutter_4 17 s, wind, transmission): never one-shots
 TURBO_LOOP_MAX_S = 8.0
 LOOP_KINDS = ('engine', 'intake', 'exhaust', 'exhaust_up', 'lfe')
@@ -97,15 +103,31 @@ def _label(names):
 
 
 class Series:
-    """loops of one AC track: loops = sorted [(rpm, sample name)]"""
-    def __init__(self, label, kind, gate, loops, channels):
+    """loops of one AC track: loops = sorted [(rpm, sample name)]; volume = the track's volume automation
+    [(parameter name, [(x, dB)])] (empty when the AC mixing is unknown)"""
+    def __init__(self, label, kind, gate, loops, channels, volume=()):
         self.label, self.kind, self.gate, self.loops, self.channels = label, kind, gate, sorted(loops), channels
+        self.volume = list(volume)
+
+    def level_db(self, rpm, throttle):
+        """the AC track's own volume at this rpm and throttle. Direction (AC 'Event Cone Angle': its engine mics are
+        up to 18 dB quieter on one side of the car) is averaged in power over all directions, because FH2 applies its
+        own Angle automation on top; other parameters (Distance...) at their lowest value = the car close by."""
+        db = 0.0
+        for param, pts in self.volume:
+            if re.search(r'angle|cone', param, re.I):
+                p = np.mean([10 ** (fmodgraph.curve_at(pts, a) / 10) for a in np.linspace(0, 180, 181)])
+                db += 10 * math.log10(p)
+                continue
+            x = throttle if fmodgraph.THROTTLE.search(param) else rpm if re.search(r'rpm', param, re.I) else 0.0
+            db += fmodgraph.curve_at(pts, x)
+        return db
 
     def __repr__(self):
         return f'{self.label} ({len(self.loops)} loops, {self.gate})'
 
 
-def _make_series(groups, ac_by_name, gates):
+def _make_series(groups, ac_by_name, gates, volumes=None):
     out = []
     for key, loops in groups.items():
         names = [n for _, n in loops]
@@ -113,7 +135,7 @@ def _make_series(groups, ac_by_name, gates):
             continue
         kind = 'exhaust' if 2 * sum(bool(re.search(r'exh', n, re.I)) for n in names) > len(names) else 'engine'
         ch = Counter(ac_by_name[n][0].shape[1] for n in names).most_common(1)[0][0]
-        out.append(Series(_label(names), kind, gates.get(key, 'always'), loops, ch))
+        out.append(Series(_label(names), kind, gates.get(key, 'always'), loops, ch, (volumes or {}).get(key, ())))
     return out
 
 
@@ -131,7 +153,7 @@ def _series_from_mix(ac_bank_bytes, ac, guids):
     def score(ev):
         short = g.names.get(ev, '').lower().rsplit('/', 1)[-1]
         return 'ext' in short, 'engine' in short, len(per_event[ev])
-    groups, gates, seen = defaultdict(list), {}, set()
+    groups, gates, volumes, seen = defaultdict(list), {}, {}, set()
     for w, i, _, _ in per_event[max(per_event, key=score)]:
         if not 0 <= i < len(ac):
             continue
@@ -145,8 +167,9 @@ def _series_from_mix(ac_bank_bytes, ac, guids):
             continue
         seen.add((tr, name))
         groups[tr].append((float(rpm), name))
-        gates[tr] = fmodgraph.gate(g.track_volume(tr)) if tr else 'always'
-    return _make_series(groups, ac_by_name, gates)
+        volumes[tr] = g.track_volume(tr) if tr else []
+        gates[tr] = fmodgraph.gate(volumes[tr]) if tr else 'always'
+    return _make_series(groups, ac_by_name, gates, volumes)
 
 
 def _series_from_names(ac):
@@ -280,6 +303,24 @@ def assign_loops(slot_rpms, loop_rpms, repeat_cost=0.15):
     return out
 
 
+def _fit_loop(a, n, fade_s=0.08):
+    """a seamless loop made exactly n frames long without changing its pitch: the loop repeated (seamless, so
+    continuous) and its new wrap point crossfaded (equal power) over up to fade_s"""
+    if len(a) == n:
+        return a
+    f = max(1, min(int(fade_s * RATE), n // 4, len(a) // 2))
+    y = np.concatenate([a] * (-(-(n + f) // len(a))))[:n + f]
+    out = np.array(y[:n], np.float64)
+    t = (np.arange(f)[:, None] + 1) * (0.5 * np.pi / (f + 1))      # sin/cos gains: smooth at both ends
+    out[:f] = y[:f] * np.sin(t) + y[n:n + f] * np.cos(t)
+    return out
+
+
+# throttle at which a layer's AC mix is balanced: FH2's Exhaust layer is the always-on one (its level barely moves
+# with throttle; it carries idle and cruising), FH2's Engine layer rises with throttle and rpm (= AC's on-load mics)
+MIX_THROTTLE = {'exhaust': 0.25, 'engine': 1.0}
+
+
 class Sources:
     """picks and prepares the AC recording for each template slot"""
     def __init__(self, ac, series):
@@ -290,55 +331,35 @@ class Sources:
         self.assigned = {}
 
     def assign(self, slots):
-        """choose the source loop of every rpm slot, per kind (each kind is one crossfade chain in the game)"""
+        """choose the source loop of every rpm slot, per kind and series (each kind is one crossfade chain in the
+        game)"""
         for kind, group in self.plan.items():
             mine = sorted((s for s in slots if s.kind == kind), key=lambda s: s.rpm)
-            if mine:
-                loops = group[0].loops
+            for k, ser in enumerate(group if mine else ()):
+                loops = ser.loops
                 for s, j in zip(mine, assign_loops([s.rpm for s in mine], [r for r, _ in loops])):
-                    self.assigned[id(s)] = loops[j]
-
-    def _partners(self, s, pool):
-        """series recorded together with s: loops at the same rpm with the same length (simultaneous mics)"""
-        mine = {round(r): n for r, n in s.loops}
-        out = []
-        for o in pool:
-            if o is s or o.kind != s.kind:
-                continue
-            same = sum(1 for r, n in o.loops if round(r) in mine
-                       and len(self.ac[n][0]) == len(self.ac[mine[round(r)]][0])
-                       and self.ac[n][1] == self.ac[mine[round(r)]][1])
-            if 2 * same >= len(s.loops):
-                out.append(o)
-        return out
+                    self.assigned[(id(s), k)] = loops[j]
 
     def _plan(self):
+        """kind -> [series mixed into it]. AC plays its always-on tracks all the time (idle, cruising, lifting) and
+        adds its on-load tracks with throttle. FH2's Exhaust layer is the one heard at every throttle (at idle the
+        game's Engine layer is ~40 dB below it, by the stock design), so it gets the AC always-on mix (engine AND
+        exhaust mics, as AC balances them); FH2's Engine layer gets the AC on-load mix; LFE the always-on exhaust."""
         live = [s for s in self.series if s.gate != 'muted'] or list(self.series)
+        if not live:
+            return {}
+        always = [s for s in live if s.gate == 'always'] or live
+        load = [s for s in live if s.gate == 'load']
         eng = [s for s in live if s.kind == 'engine']
         exh = [s for s in live if s.kind == 'exhaust']
-
-        def best(cands, gates, channels=None, avoid=None):
-            pool = [s for s in cands if s is not avoid] or list(cands)
-            for g in gates:
-                hit = [s for s in pool if s.gate == g]
-                if hit:
-                    pool = hit
-                    break
-            if not pool:
-                return None
-            return max(pool, key=lambda s: (s.channels == channels, len(s.loops)))
-        plan = {}
-        e = best(eng, ('always', 'load')) or best(exh, ('always', 'load'))
-        if e is None:
-            return plan
-        plan['engine'] = [e] + self._partners(e, live)
-        if eng:
-            plan['intake'] = [max(eng, key=lambda s: _centroid(*self.ac[s.loops[-1][1]]))]
-        else:
-            plan['intake'] = [e]
-        x = best(exh, ('always', 'load'), channels=1) or e
-        plan['exhaust'] = plan['lfe'] = [x]
-        plan['exhaust_up'] = [best(exh, ('load', 'always'), channels=2, avoid=x) or x]
+        biggest = lambda c: max(c, key=lambda s: len(s.loops))
+        plan = {'exhaust': always,
+                'engine': load or [biggest([s for s in always if s.kind == 'engine'] or always)],
+                'intake': [max(eng, key=lambda s: _centroid(*self.ac[s.loops[-1][1]]))] if eng else [biggest(live)]}
+        low = [s for s in always if s.kind == 'exhaust'] or exh or always
+        plan['lfe'] = [max(low, key=lambda s: (s.channels == 1, len(s.loops)))]
+        up = [s for s in exh if s.channels == 2 and s.gate == 'load'] or [s for s in exh if s.channels == 2] or exh
+        plan['exhaust_up'] = [biggest(up or live)]
         return plan
 
     def describe(self):
@@ -354,17 +375,21 @@ class Sources:
         group = self.plan.get(slot.kind)
         if not group:
             return None, None
-        r0, n0 = self.assigned.get(id(slot)) or min(group[0].loops, key=lambda rn: abs(math.log(rn[0] / slot.rpm)))
-        a, rate = self.ac[n0]
-        parts = [a]
-        for o in group[1:]:                     # simultaneous mics: same rpm, same length -> mix sample by sample
-            n1 = next((n for r, n in o.loops if round(r) == round(r0)), None)
-            if n1 and len(self.ac[n1][0]) == len(a) and self.ac[n1][1] == rate:
-                parts.append(self.ac[n1][0])
-        if len(parts) > 1:
-            ch = max(p.shape[1] for p in parts)
-            a = sum(_mono_or_stereo(p, ch) for p in parts) / len(parts)
-        return _loop_to_rpm(a, rate, r0, slot.rpm), f'{slot.kind} loops'
+        parts = []
+        for k, ser in enumerate(group):
+            r0, n0 = self.assigned.get((id(slot), k)) or min(ser.loops, key=lambda rn: abs(math.log(rn[0] / slot.rpm)))
+            a, rate = self.ac[n0]
+            gain = 10 ** (ser.level_db(slot.rpm, MIX_THROTTLE.get(slot.kind, 1.0)) / 20) if len(group) > 1 else 1.0
+            a = _loop_to_rpm(a - a.mean(axis=0), rate, r0, slot.rpm)
+            parts.append((a, gain))
+        if len(parts) == 1:
+            return parts[0][0], f'{slot.kind} loops'
+        # mix at the AC track levels; parts recorded at other rpm points / lengths are fitted to the longest part's
+        # length (the longest needs no new seam)
+        n = max(len(a) for a, _ in parts)
+        ch = max(a.shape[1] for a, _ in parts)
+        mix = sum(_fit_loop(_mono_or_stereo(a, ch), n) * g for a, g in parts)
+        return mix, f'{slot.kind} loops ({len(parts)} AC tracks mixed)'
 
     def oneshot(self, slot, k):
         kind = slot.kind
