@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.30 sent: engine sound remixed (fuller low rpm, 44.1 kHz), awaiting the in-game test)
+## Status (v0.31 sent: stock turbo parts (blow-off), awaiting the in-game test)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -235,6 +235,20 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   other rpm points/lengths fitted by _fit_loop (repeat + sin/cos crossfaded wrap). RATE 44.1 kHz (11.1 MB). Preview:
   idle >1 kHz share -31 dB (v0.29 -40, stock 22B -45: stock idles dull by design), top -10 (stock -18).
   out/v0.30_engine_preview.wav + out/stock_22B_same_test_for_comparison.wav (same script, both +7 dB) sent.
+- v0.30 tested: ENGINE SOUND "actually perfect". No blow-off ("stututu"), a high whine is heard, no backfires.
+  BACKFIRES: game table BackfireLevels(ExhaustLevel, CamLevel -> BackfireLevel): stock exhaust + stock cam = 0, race
+  cam alone = 1, race exhaust + race cam = 3 -> stock cars do not backfire in FH2 (by design); the bank's Exhaust event
+  plays the nested backfire event on the 'Backfire' sheet 0.9-1.0 (game-driven). Our backfire slots hold the AC
+  500_backfire*/backfireEXT_* pops. BLOW-OFF: the Intake event's turbo nested events (air/whistle 0.8-3.0, blow-offs at
+  0.8-1.2 / 1.8-2.2 / 2.6-3.0) sit on the TurboUpgradeLevel sheet; DSC/CSCUpgradeLevel sheets are EMPTY. Our stock
+  aspiration part was the physics donor's DSC (Corvette supercharger, AspirationID_Stock 5) -> no turbo level -> no
+  blow-off. FMOD 1.06 render: TurboUpgradeLevel 1 adds whistle (on) + blow-off (+5 dB after lift) on stock 22B AND
+  ours (within 2-3 dB); DSC level changes nothing. v0.31: AC turbo car on a non-turbo donor -> all forced-induction
+  tables (DSC/CSC/TurboSingle/Twin/Quad) from physics.turbo_reference (stock single-turbo engine, same make, closest
+  power; Subaru -> SUB_WRXSTi_05 engine 119), AspirationID_Stock 2, stock turbo part neutralised like before (586 hp
+  expected: ASK OWNER to check hp on the Upgrades screen; turbo Min/MaxScale neutralisation not yet seen in game).
+  Stock part ids changed (DSC 3100000 -> TurboSingle 3100000): sell/back up the car before installing.
+  The whine seen with the DSC part is not from the bank's turbo events (silent at turbo level 0) -> AC loop content.
 - Slow garage opening (owner, after v0.30): our car zip is ~stock size (70 vs 68 MB raw); owner attributes it to having
   mods installed in general -> NOT our problem, dropped (don't re-investigate unless it comes back with our car only).
 - Next: second AC car (generalise; light presets per donor); better

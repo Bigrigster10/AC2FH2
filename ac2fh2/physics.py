@@ -17,6 +17,21 @@ ASPIRATION_SCALES = {'List_UpgradeEngineDSC': ('ZeroRPMScale', 'RedlineRPMScale'
                      'List_UpgradeEngineTurboSingle': ('MaxScale', 'MinScale', 'RobScale'),
                      'List_UpgradeEngineTurboTwin': ('MaxScale', 'MinScale', 'RobScale'),
                      'List_UpgradeEngineTurboQuad': ('MaxScale', 'MinScale', 'RobScale')}
+FORCED_INDUCTION = tuple(ASPIRATION_SCALES)
+TURBO_IDS = (2, 3, 4)       # List_Aspiration: Turbo, Twin Turbo, Quad Turbo (5 DSC, 6 CSC = superchargers)
+
+
+def turbo_reference(db, make_id, kw):
+    """a stock engine whose STOCK forced-induction part is a single turbo (same make first, then closest power).
+    The game drives the engine sound's TurboUpgradeLevel / DSCUpgradeLevel parameters from the installed part: a turbo
+    AC car on a supercharged donor's parts (v0.30: Corvette DSC) whines like a supercharger and never plays the bank's
+    turbo blow-off (TurboUpgradeLevel sheet 0.8-1.2 = stock level-1 turbo, e.g. the 22B)."""
+    rows = db.execute('''select distinct t.EngineID, c.MakeID, c.SimPeakPower from List_UpgradeEngineTurboSingle t
+        join List_UpgradeEngine u on u.EngineID=t.EngineID and u.IsStock=1 join Data_Car c on c.Id=u.Ordinal
+        where t.IsStock=1 and c.IsDrivable=1''').fetchall()
+    if not rows:
+        return None
+    return min(rows, key=lambda r: (r[1] != make_id) + abs(np.log(max(r[2] or 1, 1) / max(kw * 10, 1))))[0]
 
 
 def ac_ini(text):
@@ -146,7 +161,15 @@ def apply(doc, db_path, car_id, ph: ACPhysics, log=print):
     # The AC curve already includes its boost, so that stock part is made neutral below and upgrades become relative.
     base = ph.torque
     peak = float(base.max())
-    asp = (de['AspirationID_Stock'] if de['AspirationID_Stock'] > 1 else 2) if ph.boost else 1
+    # forced-induction parts: a turbo AC car needs turbo parts (sound + upgrade list); the physics donor's are kept
+    # when they already are turbo (or the AC car is naturally aspirated / the donor supercharged and AC not turbo)
+    fi_src = src_eng
+    if ph.boost and de['AspirationID_Stock'] not in TURBO_IDS:
+        ref = turbo_reference(db, dc.get('MakeID'), ph.peak_kw)
+        if ref is not None:
+            fi_src = ref
+            log(f'  forced induction: physics donor is not turbo -> stock turbo parts from engine {ref}')
+    asp = 2 if fi_src != src_eng else (de['AspirationID_Stock'] if de['AspirationID_Stock'] > 1 else 2) if ph.boost else 1
     de.update({'EngineID': eid, 'AspirationID_Stock': asp, 'StockBoost-bar': round(ph.boost, 3), 'MomentInertia': round(ph.inertia * 0.6, 4),
                'EngineGraphingMaxTorque': round(ph.peak_torque * 1.6, 3), 'EngineGraphingMaxPower': round(ph.peak_kw * 1.341 * 1.6, 3)})
     _put(doc, db, 'Data_Engine', [de])
@@ -164,10 +187,11 @@ def apply(doc, db_path, car_id, ph: ACPhysics, log=print):
     for t in [r[0] for r in db.execute("select name from sqlite_master where type='table' and name like 'List_UpgradeEngine_%'")]:
         cols = _cols(db, t)
         if 'EngineID' not in cols: continue
-        rows = _rows(db, t, 'EngineID=?', (src_eng,))
+        src = fi_src if t in FORCED_INDUCTION else src_eng
+        rows = _rows(db, t, 'EngineID=?', (src,))
         for r in rows:
             r['EngineID'] = eid
-            if 'Id' in r and src_eng * 1000 <= r['Id'] <= src_eng * 1000 + 999:
+            if 'Id' in r and src * 1000 <= r['Id'] <= src * 1000 + 999:
                 r['Id'] = eid * 1000 + r['Id'] % 1000
             if t == 'List_UpgradeEngineCamshaft':
                 lvl_id = r['TorqueCurveFullThrottleID']

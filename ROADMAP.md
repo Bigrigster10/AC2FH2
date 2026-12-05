@@ -7,7 +7,9 @@ Done items are listed at the bottom.
 1. **Engine sounds**: the car's own FH2 sound file from the AC recordings. v0.26-v0.28 were silent because our
    builder damaged the file (two bugs, found and fixed; the converter now checks every bank before writing it).
    v0.29 is the first correct one. v0.30 remixes it so low rpm carries the AC engine mic too (v0.29 idled on a dull
-   exhaust-only rumble) at full 44.1 kHz quality; waiting for the in-game check.
+   exhaust-only rumble) at full 44.1 kHz quality: owner says it sounds "actually perfect". v0.31: turbo blow-off
+   (the car had a supercharger as its stock part, so the game never played turbo sounds); backfires only happen
+   with exhaust/cam upgrades in FH2 (game rule, stock cars too). Waiting for the in-game check.
 2. **Body shading**: paint should look like FH2 paint, not flat or plasticky (smooth normals, baked AO).
 3. **Fuel needle** (and other small gauges) moving.
 
