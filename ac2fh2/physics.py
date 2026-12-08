@@ -215,6 +215,18 @@ def apply(doc, db_path, car_id, ph: ACPhysics, log=print):
         stock = next((r for r in rows if r.get('IsStock')), None)
         if not stock:
             continue
+        if 'MaxScale' in keys:
+            # turbo: the game's boost (and the engine sound's Boost parameter: whistle / blow-off) runs from MinScale
+            # (off boost) to MaxScale (full boost). v0.31 set both to 1 -> no boost range -> turbo sounds silent in
+            # game. Keep the stock off/full-boost range; scale so FULL boost x RobScale = 1 (the AC curve is the
+            # full-boost curve), every row by the same factor (upgrades keep their relative gain).
+            k = 1.0 / (float(stock['MaxScale']) * float(stock['RobScale']))
+            for r in rows:
+                r['MaxScale'] = round(float(r['MaxScale']) * k, 5)
+                r['MinScale'] = round(float(r['MinScale']) * k, 5)
+            log(f'  {t.replace("List_UpgradeEngine", "")} stock part: full boost = AC curve, off boost '
+                f'{stock["MinScale"] * stock["RobScale"]:.0%} (stock boost range kept)')
+            continue
         ref = {k: float(stock[k]) for k in keys if stock.get(k)}
         for r in rows:
             for k, v in ref.items():

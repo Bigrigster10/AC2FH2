@@ -6,7 +6,7 @@ Azimuth + Extra Options). Owner tests in-game and reports with screenshots + `FH
 Sister project: github.com/Bigrigster10/FH2-AnimatedCamos (animated camos; copied fh2 format modules from here).
 GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Done, add what comes up).
 
-## Status (v0.31 sent: stock turbo parts (blow-off), awaiting the in-game test)
+## Status (v0.32 sent: turbo boost range kept (blow-off), awaiting the in-game test)
 - v0.1 tested in game: car loads, in Autoshow, buyable, drivable. Problems seen: body rendered pure black,
   small thumbnail scrambled, driver on wrong side (LHD donor, RHD AC car), stats/price copied from donor.
 - v0.2: AO texture added (suspected black cause), small-texture tiling fix, AC physics + predicted stats.
@@ -249,6 +249,11 @@ GOALS: ROADMAP.md (owner's goal list; keep it current: move finished items to Do
   expected: ASK OWNER to check hp on the Upgrades screen; turbo Min/MaxScale neutralisation not yet seen in game).
   Stock part ids changed (DSC 3100000 -> TurboSingle 3100000): sell/back up the car before installing.
   The whine seen with the DSC part is not from the bank's turbo events (silent at turbo level 0) -> AC loop content.
+- v0.31 tested: 586 hp / 588 lb-ft / S1 807 (unchanged), turbo upgrades listed, engine sound same. Whine GONE (so it was
+  the game's supercharger sound for the DSC part) but still NO blow-off/whistle. Suspect: Min=Max=Rob=1 leaves no
+  boost range -> game Boost stays ~0 (bank whistle/air are -42 dB at Boost 0). v0.32: turbo tables keep the stock
+  Min..Max range, scaled so MaxScale x RobScale = 1 at stock (full boost = AC curve; off boost 55%, like the stock
+  WRX STi); ids unchanged (no need to sell). ASK: hp still 586? blow-off/whistle? car laggier? backfires w/ race cam+exhaust?
 - Slow garage opening (owner, after v0.30): our car zip is ~stock size (70 vs 68 MB raw); owner attributes it to having
   mods installed in general -> NOT our problem, dropped (don't re-investigate unless it comes back with our car only).
 - Next: second AC car (generalise; light presets per donor); better
